@@ -1,0 +1,439 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.sqx.modules.app.dao.UserDao">
+    <delete id="cancelStaffUser">
+        update tb_user
+        set company_id = null
+        where phone = #{phone}
+
+    </delete>
+
+
+    <select id="selectUserPage" resultType="com.sqx.modules.app.entity.UserEntity">
+        select * from (select u.*,
+        (select shop_name from user_certification c where c.user_id = u.company_id ) as companyName,
+        (select end_time from user_vip v where v.user_id =u.user_id ) as vipEndTime,
+        IF(v.is_vip = 1, 1, 2) AS isVip
+        from tb_user u
+        LEFT JOIN user_vip v
+        ON u.user_id = v.user_id
+        where 1=1
+        <if test="isVip==2">
+            and (v.is_vip =2 or v.is_vip is null)
+        </if>
+        <if test="isVip==1">
+            and v.is_vip = 1
+        </if>
+        <if test="phoneAndUserName!=null and phoneAndUserName!=''">
+            and (u.user_name like concat("%",#{phoneAndUserName},"%") or phone = #{phoneAndUserName})
+        </if>
+        <if test="isCompany!=null">
+            <if test="isCompany==1">
+                and (company_id is not null and company_id!=0)
+            </if>
+            <if test="isCompany==2">
+                and (company_id is null or company_id=0)
+            </if>
+        </if>
+        <if test="search!=null and search!=''">
+            and (u.user_id=#{search} or phone = #{search} or user_name =#{search} )
+        </if>
+        <if test="userName!=null and userName!=''">
+            and user_name like concat('%',#{userName},'%')
+        </if>
+        <if test="sex!=null and sex!=0">
+            and sex=#{sex}
+        </if>
+        <if test="invitationCode!=null and invitationCode!=''">
+            and invitation_code like concat("%",#{invitationCode},"%")
+        </if>
+        <if test="inviterCode!=null and inviterCode!=''">
+            and inviter_code like concat("%",#{inviterCode},"%")
+        </if>
+        <if test="platform!=null and platform!=''">
+            and platform=#{platform}
+        </if>
+        <if test="sysPhone!=null and sysPhone!=''">
+            and sys_phone=#{sysPhone}
+        </if>
+        <if test="status!=null and status!=0">
+            and status=#{status}
+        </if>
+        <if test="isAuthentication!=null and isAuthentication!=0 and  isAuthentication==1">
+            and is_authentication is null
+        </if>
+        <if test="isAuthentication!=null and isAuthentication!=0 and isAuthentication==2">
+            and is_authentication is not null
+        </if>
+        <if test="companyId!=null and companyId!=0">
+            <if test="companyId==-1">
+                and (company_id is not null or companyId!=0)
+            </if>
+            <if test="companyId!=-1">
+                and company_id=#{companyId}
+            </if>
+        </if>
+        ) a
+        where 1=1
+        <if test="companyName!=null and companyName!=''">
+            and a.companyName like concat("%",#{companyName},"%")
+        </if>
+        order by create_time desc
+    </select>
+
+    <select id="selectUserList" resultType="com.sqx.modules.app.entity.UserEntity">
+        select u.*,
+        (select end_time from user_vip v where v.user_id =u.user_id ) as vipEndTime,
+        IF(v.is_vip = 1, 1, 2) AS isVip,
+        from tb_user u
+        LEFT JOIN user_vip v
+        ON u.user_id = v.user_id
+        where 1=1
+        <if test="isVip==2">
+            and (v.is_vip =2 or v.is_vip is null)
+        </if>
+        <if test="isVip==1">
+            and v.is_vip = 1
+        </if>
+        <if test="phoneAndUserName!=null and phoneAndUserName!=''">
+            and (user_name like concat("%",#{phoneAndUserName},"%") or phone = #{phoneAndUserName})
+        </if>
+        <if test="search!=null and search!=''">
+            and (u.user_id=#{search} or phone like concat("%",#{search},"%") or concat("%",#{search},"%") )
+        </if>
+        <if test="isCompany!=null">
+            <if test="isCompany==1">
+                and (company_id is not null and company_id!=0)
+            </if>
+            <if test="isCompany==2">
+                and (company_id is null or company_id=0)
+            </if>
+        </if>
+        <if test="userName!=null and userName!=''">
+            and user_name like concat('%',#{userName},'%')
+        </if>
+        <if test="sex!=null and sex!=0">
+            and sex=#{sex}
+        </if>
+        <if test="platform!=null and platform!=''">
+            and platform=#{platform}
+        </if>
+        <if test="sysPhone!=null and sysPhone!=''">
+            and sys_phone=#{sysPhone}
+        </if>
+        <if test="invitationCode!=null and invitationCode!=''">
+            and invitation_code like concat("%",#{invitationCode},"%")
+        </if>
+        <if test="inviterCode!=null and inviterCode!=''">
+            and inviter_code like concat("%",#{inviterCode},"%")
+        </if>
+        <if test="status!=null and status!=0">
+            and status=#{status}
+        </if>
+        <if test="isAuthentication!=null and isAuthentication!=0 and  isAuthentication==1">
+            and is_authentication is null
+        </if>
+        <if test="isAuthentication!=null and isAuthentication!=0 and isAuthentication==2">
+            and is_authentication is not null
+        </if>
+        <if test="companyId!=null and companyId!=0">
+            <if test="companyId==-1">
+                and (company_id is not null or companyId!=0)
+            </if>
+            <if test="companyId!=-1">
+                and company_id=#{companyId}
+            </if>
+        </if>
+        order by create_time desc
+    </select>
+
+    <select id="queryInviterCount" resultType="int">
+        select count(*)
+        from tb_user
+        where inviter_code = #{inviterCode}
+    </select>
+    <select id="queryUserCount" resultType="int">
+        select count(*)from tb_user where 1=1
+        <if test="type==1">
+            and date_format(create_time,'%Y-%m-%d')=date_format(#{date},'%Y-%m-%d')
+        </if>
+        <if test="type==2">
+            and date_format(create_time,'%Y-%m')=date_format(#{date},'%Y-%m')
+        </if>
+        <if test="type==3">
+            and date_format(create_time,'%Y')=date_format(#{date},'%Y')
+        </if>
+
+    </select>
+    <select id="queryPayMoney" resultType="Double">
+        select sum(money) from pay_details where `state`=1
+        <if test="type==1">
+            and date_format(create_time,'%Y-%m-%d')=date_format(#{date},'%Y-%m-%d')
+        </if>
+        <if test="type==2">
+            and date_format(create_time,'%Y-%m')=date_format(#{date},'%Y-%m')
+        </if>
+        <if test="type==3">
+            and date_format(create_time,'%Y')=date_format(#{date},'%Y')
+        </if>
+    </select>
+
+    <select id="queryCourseOrder" resultType="com.sqx.modules.app.response.CourseOrderResponse">
+        select * from (
+        select c.course_id as courseId,sum(o.pay_money) as 'coursemoney' ,count(*) as 'coursenum',any_value(c.title) as
+        'coursename' from orders o , course c where o.course_id=c.course_id and o.status=1 and o.orders_type=1
+        <if test="type==1">
+            and date_format(o.create_time,'%Y-%m-%d')=date_format(#{date},'%Y-%m-%d')
+        </if>
+        <if test="type==2">
+            and date_format(o.create_time,'%Y-%m')=date_format(#{date},'%Y-%m')
+        </if>
+        <if test="type==3">
+            and date_format(o.create_time,'%Y')=date_format(#{date},'%Y')
+        </if>
+        group by c.course_id
+        ) a
+        order by a.coursenum desc
+    </select>
+    <select id="userMessage" resultType="int">
+        select count(*) from tb_user t ,user_vip v where t.user_id=v.user_id and is_vip=1
+        <if test="type==1">
+            and date_format(t.create_time,'%Y-%m-%d')=date_format(#{date},'%Y-%m-%d')
+        </if>
+        <if test="type==2">
+            and date_format(t.create_time,'%Y-%m')=date_format(#{date},'%Y-%m')
+        </if>
+        <if test="type==3">
+            and date_format(t.create_time,'%Y')=date_format(#{date},'%Y')
+        </if>
+    </select>
+
+
+    <insert id="insertUser" parameterType="com.sqx.modules.app.entity.UserEntity" useGeneratedKeys="true"
+            keyProperty="userId">
+        INSERT INTO tb_user
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="null != userName and '' != userName">
+                user_name,
+            </if>
+            <if test="null != phone and '' != phone">
+                phone,
+            </if>
+            <if test="null != avatar and '' != avatar">
+                avatar,
+            </if>
+            <if test="null != sex and '' != sex">
+                sex,
+            </if>
+            <if test="null != age and '' != age">
+                age,
+            </if>
+            <if test="null != openId and '' != openId">
+                open_id,
+            </if>
+            <if test="null != wxOpenId and '' != wxOpenId">
+                wx_open_id,
+            </if>
+            <if test="null != password and '' != password">
+                password,
+            </if>
+            <if test="null != createTime and '' != createTime">
+                create_time,
+            </if>
+            <if test="null != updateTime and '' != updateTime">
+                update_time,
+            </if>
+            <if test="null != appleId and '' != appleId">
+                apple_id,
+            </if>
+            <if test="null != sysPhone and '' != sysPhone">
+                sys_phone,
+            </if>
+            <if test="null != status and '' != status">
+                status,
+            </if>
+            <if test="null != platform and '' != platform">
+                platform,
+            </if>
+            <if test="null != jifen and '' != jifen">
+                jifen,
+            </if>
+            <if test="null != invitationCode and '' != invitationCode">
+                invitation_code,
+            </if>
+            <if test="null != inviterCode and '' != inviterCode">
+                inviter_code,
+            </if>
+            <if test="null != clientid and '' != clientid">
+                clientid,
+            </if>
+            <if test="null != zhiFuBaoName and '' != zhiFuBaoName">
+                zhi_fu_bao_name,
+            </if>
+            <if test="null != zhiFuBao and '' != zhiFuBao">
+                zhi_fu_bao
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="null != userName and '' != userName">
+                #{userName},
+            </if>
+            <if test="null != phone and '' != phone">
+                #{phone},
+            </if>
+            <if test="null != avatar and '' != avatar">
+                #{avatar},
+            </if>
+            <if test="null != sex and '' != sex">
+                #{sex},
+            </if>
+            <if test="null != age and '' != age">
+                #{age},
+            </if>
+            <if test="null != openId and '' != openId">
+                #{openId},
+            </if>
+            <if test="null != wxOpenId and '' != wxOpenId">
+                #{wxOpenId},
+            </if>
+            <if test="null != password and '' != password">
+                #{password},
+            </if>
+            <if test="null != createTime and '' != createTime">
+                #{createTime},
+            </if>
+            <if test="null != updateTime and '' != updateTime">
+                #{updateTime},
+            </if>
+            <if test="null != appleId and '' != appleId">
+                #{appleId},
+            </if>
+            <if test="null != sysPhone and '' != sysPhone">
+                #{sysPhone},
+            </if>
+            <if test="null != status and '' != status">
+                #{status},
+            </if>
+            <if test="null != platform and '' != platform">
+                #{platform},
+            </if>
+            <if test="null != jifen and '' != jifen">
+                #{jifen},
+            </if>
+            <if test="null != invitationCode and '' != invitationCode">
+                #{invitationCode},
+            </if>
+            <if test="null != inviterCode and '' != inviterCode">
+                #{inviterCode},
+            </if>
+            <if test="null != clientid and '' != clientid">
+                #{clientid},
+            </if>
+            <if test="null != zhiFuBaoName and '' != zhiFuBaoName">
+                #{zhiFuBaoName},
+            </if>
+            <if test="null != zhiFuBao and '' != zhiFuBao">
+                #{zhiFuBao}
+            </if>
+        </trim>
+    </insert>
+    <select id="takingOrdersMessage" resultType="com.sqx.modules.app.response.TakingOrderResponse">
+        SELECT
+        SUM( o.order_number ) AS orderNumber,
+        t.game_id as gameName,
+        SUM( o.pay_money ) AS payMoney
+        FROM
+        orders o
+        LEFT JOIN order_taking t ON o.order_taking_id = t.id
+        WHERE
+        o.state = 1
+        <if test="type==1">
+            and date_format("o.create_time",'%y-%M-%d')=date_format(#{date},'%y-%M-%d')
+        </if>
+        <if test="type==2">
+            and date_format("o.create_time",'%y-%M-%d')=date_format(#{date},'%y-%M-%d')
+        </if>
+        <if test="type==3">
+            and date_format("o.create_time",'%y-%M-%d')=date_format(#{date},'%y-%M-%d')
+        </if>
+
+        GROUP BY
+        t.game_id
+    </select>
+    <select id="getWorkerUserList" resultType="com.sqx.modules.app.entity.UserEntity">
+        SELECT *,
+        IF(
+        ((SELECT COUNT(0) FROM orders o WHERE o.staff_user_id=u.user_id AND o.state IN (4,1))
+        +(SELECT COUNT(0) FROM help_take t WHERE t.company_id = u.user_id AND t.status IN (1,2)))&lt;=0
+        ,0,1) AS workStatus
+        FROM tb_user u WHERE 1=1
+        <if test="companyId!=null">
+            and company_id = #{companyId}
+        </if>
+        <if test="sex!=null">
+            and sex = #{sex}
+        </if>
+        <if test="sex!=null">
+            and sex = #{sex}
+        </if>
+        <if test="phone!=null and phone!=''">
+            and phone like concat("%",#{phone},"%")
+
+        </if>
+        <if test="userName!=null and userName!=''">
+            and user_name like concat("%",#{userName},"%")
+        </if>
+
+    </select>
+    <select id="selectAuthUserList" resultType="com.sqx.modules.app.entity.UserEntity">
+        SELECT u.* FROM tb_user u,user_certification c WHERE u.user_id = c.`user_id` AND c.status = 2
+    </select>
+
+    <update id="updateUserClientIdIsNull">
+        update tb_user
+        set clientid=null
+        where clientid = #{clientid}
+    </update>
+
+
+    <select id="selectTeamUserList" resultType="Map">
+        select * from (
+        select u.user_id as userId,u.user_name as userName,u.avatar,u.create_time as createTime,
+        <if test="type==1">
+            (select
+            ifnull(sum(ifnull(zhi_money,0)+ifnull(zhi_master_money,0)),0.00)
+            from help_take
+            where (zhi_user_id=#{userId} or zhi_master_user_id=#{userId})
+            and status=3) as money
+        </if>
+        <if test="type==2">
+            (select
+            ifnull(sum(ifnull(fei_money,0)+ifnull(fei_master_money,0)),0.00)
+            from help_take
+            where (fei_user_id=#{userId} or fei_master_user_id=#{userId})
+            and status=3) as money
+        </if>
+        from tb_user u
+        where
+        <if test="type==1">
+            inviter_code=#{invitationCode}
+        </if>
+        <if test="type==2">
+            inviter_code in (select invitation_code from tb_user where inviter_code=#{invitationCode})
+        </if>
+        ) a order by money desc
+    </select>
+
+    <select id="selectUserCountByInvitationCode" resultType="Integer">
+        select count(*) from tb_user
+        where
+        <if test="type==1">
+            inviter_code=#{invitationCode}
+        </if>
+        <if test="type==2">
+            inviter_code in (select invitation_code from tb_user where inviter_code=#{invitationCode})
+        </if>
+    </select>
+
+</mapper>

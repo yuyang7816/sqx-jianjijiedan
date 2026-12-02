@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sqx.modules.app.dao.UserCertificationDao">
+
+    <select id="queryCertification" resultType="com.sqx.modules.app.entity.UserCertification">
+        select u.*,
+        (select count(*) from help_take h where h.status in (1,2) and h.user_id=u.user_id ) as ordersCount,
+        (st_distance (point (u.longitude, u.latitude),point(#{longitude},#{latitude}) ) *111195) as distance
+        from user_certification u,tb_user  tb where u.user_id = tb.user_id
+        <if test="status!=null and status!=''">
+            and u.status=#{status}
+        </if>
+        <if test="name!=null and name!=''">
+            and u.`name` like concat('%',#{name},'%')
+        </if>
+        <if test="phone!=null and phone!=''">
+            and u.`phone` like concat('%',#{phone},'%')
+        </if>
+        <if test="shopName!=null and shopName!=''">
+            and u.`shop_name` like concat('%',#{shopName},'%')
+        </if>
+        <if test="classify!=null and classify!=0">
+            and u.classify=#{classify}
+        </if>
+        <if test="isRecommend!=null and isRecommend!=-1">
+            and u.is_recommend=#{isRecommend}
+        </if>
+        <if test="classifyId!=null and classifyId!=0">
+            and u.user_id in (select master_user_id from master_service where classify_id=#{classifyId})
+        </if>
+        <if test="onLine!=null and onLine!=-1">
+            and u.on_line=#{onLine}
+        </if>
+        <if test="city!=null and city!=''">
+            and u.address like concat('%',#{city},'%')
+        </if>
+        <if test="sort!=null and sort==1">
+            order by distance asc
+        </if>
+        <if test="sort!=null and sort==2">
+            order by u.create_time desc
+        </if>
+    </select>
+
+    <select id="selectCertificationById" resultType="com.sqx.modules.app.entity.UserCertification">
+        select *,
+               (select count(*) from help_take h where h.status in (1,2) and h.user_id=u.user_id ) as ordersCount,
+               (st_distance (point (u.longitude, u.latitude),point(#{longitude},#{latitude}) ) *111195) as distance
+        from user_certification u where u.id=#{id}
+    </select>
+
+    <select id="queryCertificationList" resultType="com.sqx.modules.app.entity.UserCertification">
+        select u.*,
+        (select count(*) from help_take h where h.status in (1,2) and h.user_id=u.user_id ) as ordersCount,
+        (st_distance (point (u.longitude, u.latitude),point(#{longitude},#{latitude}) ) *111195) as distance
+        from
+        user_certification u,
+        tb_user tb
+        where
+        u.user_id = tb.user_id
+        and u.classify=1
+        and u.longitude is not null
+        and u.latitude is not null
+        and u.status=1
+        <if test="name!=null and name!=''">
+            and u.`name` like concat('%',#{name},'%')
+        </if>
+        <if test="phone!=null and phone!=''">
+            and u.`phone` like concat('%',#{phone},'%')
+        </if>
+        <if test="shopName!=null and shopName!=''">
+            and u.`shop_name` like concat('%',#{shopName},'%')
+        </if>
+        <if test="isRecommend!=null and isRecommend!=-1">
+            and u.is_recommend=#{isRecommend}
+        </if>
+        <if test="classifyId!=null and classifyId!=0">
+            and u.user_id in (select master_user_id from master_service where classify_id=#{classifyId})
+        </if>
+        <if test="onLine!=null and onLine!=-1">
+            and u.on_line=#{onLine}
+        </if>
+        <if test="city!=null and city!=''">
+            and u.address like concat('%',#{city},'%')
+        </if>
+        order by distance asc
+    </select>
+
+    <select id="queryUserCertification" resultType="com.sqx.modules.app.entity.UserEntity">
+        SELECT
+        t.*,u.is_recommend as isRecommend,u.id
+        FROM
+        tb_user t
+        LEFT JOIN user_certification u ON u.user_id = t.user_id
+        WHERE
+        1=1
+        <if test="name!=null and name !=''">
+            and t.user_name like #{name}
+        </if>
+        <if test="shopName!=null and shopName!=''">
+            and u.`shop_name` like concat('%',#{shopName},'%')
+        </if>
+        <if test="phone!=null and phone!=''">
+            and t.phone like #{phone}
+        </if>
+        <if test="classify!=null">
+            and u.classify = #{classify}
+        </if>
+        and u.STATUS =1
+        order by u.create_time desc
+    </select>
+</mapper>

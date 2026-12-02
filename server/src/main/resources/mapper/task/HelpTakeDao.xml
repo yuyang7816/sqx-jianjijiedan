@@ -1,0 +1,353 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.sqx.modules.task.dao.HelpTakeDao">
+    
+    <select id="selectRunHelpOrder" resultType="Map">
+        SELECT
+        o.id AS helpOrderId,
+        o.delivery_time AS deliveryTime,
+        o.user_id AS userId,
+        f.classify_name AS serviceName,
+        o.content,
+        o.task_type,
+        o.winning_user_id,
+        o.remarks,
+        o.video_title as videoTitle,
+        o.video_duration as videoDuration,
+        (SELECT user_name FROM tb_user WHERE o.`winning_user_id` = user_id) AS helpTakeUserName,
+        t.video_url as videoUrl,
+        t.image_url as imageUrl,
+        t.user_audit_content as userAuditContent,
+        t.money,
+        t.status,
+        t.create_time AS createTime,
+        t.id AS helpTakeId,
+        t.user_id AS helpTakeUserId,
+        t.end_time AS endTime,
+        o.pay_sum_money as paySumMoney,
+        o.refund_sum_money as refundSumMoney,
+        u.user_name AS userName,
+        f.classify_name AS classifyName,
+        u.phone,
+        f.img
+        <if test="userId!=null">
+            ,(SELECT
+            ROUND(rate * o.money,2)
+            FROM
+            tb_user tu
+            WHERE tu.user_id = #{userId}) AS rateMoney
+            ,(SELECT
+            ROUND(rate * o.pay_sum_money,2)
+            FROM
+            tb_user tu
+            WHERE tu.user_id = #{userId}) AS sumRateMoney
+        </if>
+        FROM
+        help_order o,
+        help_take t,
+        tb_user u,
+        fixed_classify f
+        WHERE 1 = 1
+        and o.fixed_classify_id = f.classify_id
+        and t.id = o.help_take_id
+        and u.user_id = o.user_id
+        <if test="userId!=null and userId!=0">
+            and t.user_id=#{userId}
+        </if>
+        <if test="orderNo!=null and orderNo!=''">
+            and o.order_no = #{orderNo}
+        </if>
+        <if test="status!=null">
+            <if test="status!=6">
+                and t.status=#{status}
+            </if>
+            <if test="status==6">
+                and t.status in (1,2)
+            </if>
+        </if>
+        <if test="taskType!=null">
+            and o.task_type=#{taskType}
+        </if>
+        <if test="content!=null and content!=''">
+            and o.content like CONCAT('%',#{content},'%')
+        </if>
+        <if test="gameId!=null and gameId!=''">
+            and o.fixed_classify_id=#{gameId}
+        </if>
+        <if test="deliveryTime!=null and deliveryTime!=''">
+            and date_format(o.delivery_time,'%Y-%m-%d')=date_format(#{deliveryTime},'%Y-%m-%d')
+        </if>
+        order by t.create_time desc
+    </select>
+
+    <select id="selectRunHelpOrderList" resultType="Map">
+        select * from (
+        SELECT
+        t.id AS helpTakeId,
+        o.id AS helpOrderId,
+        o.content,
+        o.pay_money as payMoney,
+        t.money,
+        o.delivery_time AS deliveryTime,
+        o.video_title as videoTitle,
+        o.video_duration as videoDuration,
+        o.user_id AS userId,
+        f.classify_name AS serviceName,
+        t.status,
+        t.create_time AS createTime,
+        u.user_name AS userName,
+        ut.user_name AS helpTakeUserName,
+        t.user_id AS helpTakeUserId,
+        t.end_time AS endTime,
+        o.task_type AS taskType,
+        t.zhi_money as zhiMoney,
+        t.zhi_user_id as zhiUserId,
+        t.fei_money as feiMoney,
+        t.fei_user_id as feiUserId,
+        t.zhi_master_money as zhiMasterMoney,
+        t.zhi_master_user_id as zhiMasterUserId,
+        t.fei_master_money as feiMasterMoney,
+        t.fei_master_user_id as feiMasterUserId,
+        t.ping_money as pingMoney,
+        o.remarks,
+        o.order_no as orderNo,
+        t.video_url as videoUrl,
+        t.image_url as imageUrl,
+        t.user_audit_content as userAuditContent
+        FROM
+        help_take t
+        LEFT JOIN help_order o
+        ON t.order_id = o.id
+        LEFT JOIN tb_user u
+        ON u.user_id = o.user_id
+        LEFT JOIN tb_user ut
+        ON ut.user_id = t.user_id
+        LEFT JOIN fixed_classify f
+        ON f.classify_id = o.fixed_classify_id
+        WHERE 1=1
+        <if test="rideUserId!=null">
+            and t.user_id = #{rideUserId}
+        </if>
+        <if test="gameId!=null">
+            and f.classify_id = #{gameId}
+        </if>
+        <if test="orderNo!=null and orderNo!=''">
+            and o.order_no like concat('%',#{orderNo},'%')
+        </if>
+        <if test="status!=null and status!=0">
+            and t.status=#{status}
+        </if>
+        <if test="status!=null and status==6">
+            and t.status in (1,2)
+        </if>
+        <if test="taskType!=null">
+            and o.task_type=#{taskType}
+        </if>
+        <if test="phone!=null and phone!=''">
+            and u.phone like CONCAT('%',#{phone},'%')
+        </if>
+        <if test="startTime!=null and startTime!=''">
+            and date_format(t.create_time,'%Y-%m-%d')>=date_format(#{startTime},'%Y-%m-%d')
+        </if>
+        <if test="endTime!=null and endTime!=''">
+            and date_format(t.create_time,'%Y-%m-%d')&lt;=date_format(#{endTime},'%Y-%m-%d')
+        </if>
+        ) a
+        where 1=1
+        <if test="rideName !=null and rideName!=''">
+            and a.rideName like concat("%",#{userName},"%")
+        </if>
+        order by a.createTime desc
+    </select>
+
+    <select id="helpTakeListExcel" resultType="Map">
+        select * from (
+        SELECT
+        t.id AS helpTakeId,
+        o.id AS helpOrderId,
+        o.content,
+        t.money,
+        o.delivery_time AS deliveryTime,
+        o.video_title as videoTitle,
+        o.video_duration as videoDuration,
+        o.user_id AS userId,
+        f.classify_name AS serviceName,
+        t.status,
+        t.create_time AS createTime,
+        o.`name`,
+        u.user_name AS userName,
+        ut.user_name AS helpTakeUserName,
+        t.user_id AS helpTakeUserId,
+        t.end_time AS endTime,
+        o.task_type AS taskType,
+        t.zhi_money as zhiMoney,
+        t.zhi_user_id as zhiUserId,
+        t.fei_money as feiMoney,
+        t.fei_user_id as feiUserId,
+        t.ping_money as pingMoney,
+        o.remarks,
+        o.order_no as orderNo,
+        t.video_url as videoUrl,
+        t.image_url as imageUrl,
+        t.user_audit_content as userAuditContent,
+        (select user_name from tb_user u where u.user_id = t.company_id) as rideName
+        FROM
+        help_take t
+        LEFT JOIN help_order o
+        ON t.id = o.help_take_id
+        LEFT JOIN tb_user u
+        ON u.user_id = o.user_id
+        LEFT JOIN tb_user ut
+        ON ut.user_id = t.user_id
+        LEFT JOIN fixed_classify f
+        ON f.classify_id = o.fixed_classify_id
+        WHERE 1=1
+        <if test="rideUserId!=null">
+            and t.user_id = #{rideUserId}
+        </if>
+        <if test="gameId!=null">
+            and f.classify_id = #{gameId}
+        </if>
+        <if test="orderNo!=null and orderNo!=''">
+            and o.order_no like concat('%',#{orderNo},'%')
+        </if>
+        <if test="status!=null and status!=0">
+            and t.status=#{status}
+        </if>
+        <if test="taskType!=null">
+            and o.task_type=#{taskType}
+        </if>
+        <if test="phone!=null and phone!=''">
+            and u.phone like CONCAT('%',#{phone},'%')
+        </if>
+        <if test="startTime!=null and startTime!=''">
+            and date_format(t.create_time,'%Y-%m-%d')>=date_format(#{startTime},'%Y-%m-%d')
+        </if>
+        <if test="endTime!=null and endTime!=''">
+            and date_format(t.create_time,'%Y-%m-%d')&lt;=date_format(#{endTime},'%Y-%m-%d')
+        </if>
+        ) a
+        where 1=1
+        <if test="rideName !=null and rideName!=''">
+            and a.rideName like concat("%",#{userName},"%")
+        </if>
+        order by a.createTime desc
+    </select>
+
+    <select id="orderStatistics" resultType="java.util.HashMap">
+        SELECT
+        u.user_id AS userId,
+        u.user_name AS userName,
+        u.phone,
+        u.avatar,
+        COUNT(*) AS counts,
+        SUM(money) AS money
+        FROM
+        tb_user u
+        LEFT JOIN help_take o ON o.user_id=u.user_id
+        WHERE 1=1
+        <if test="companyId!=null">
+            AND u.company_id =#{companyId}
+        </if>
+        <if test="phone!=null and phone!=''">
+            AND u.phone =#{phone}
+        </if>
+        <if test="userName!=null and userName!=''">
+            AND u.user_name LIKE CONCAT('%',#{userName},'%')
+        </if>
+        <if test="startTime!=null and startTime!=''">
+            AND DATE_FORMAT(o.end_time,'%Y-%m-%d')>=DATE_FORMAT(#{startTime},'%Y-%m-%d')
+        </if>
+        <if test="endTime!=null and endTime!=''">
+            AND DATE_FORMAT(o.end_time,'%Y-%m-%d')&lt;=DATE_FORMAT(#{endTime},'%Y-%m-%d')
+        </if>
+        GROUP BY u.user_id
+        ORDER BY COUNT(*) DESC
+
+
+    </select>
+    <select id="getMyOfferOrder" resultType="java.util.HashMap">
+        SELECT o.id AS helpOrderId,
+        o.delivery_time AS deliveryTime,
+        o.user_id AS userId,
+        o.content,
+        o.video_title as videoTitle,
+        o.video_duration as videoDuration,
+        o.task_type,
+        o.winning_user_id,
+        b.offer_money AS offerMoney,
+        b.create_time AS offerTime,
+        b.status,
+        f.img,
+        f.classify_name,
+        b.rider_money as riderMoney,
+        b.bidding_id as biddingId
+        FROM help_order o
+        LEFT JOIN fixed_classify f
+        ON o.fixed_classify_id = f.classify_id,
+        help_bidding b
+        WHERE o.id = b.helper_id
+        AND b.user_id = #{userId}
+        <if test="status!=null">
+            and b.status = #{status}
+        </if>
+        ORDER BY b.create_time DESC
+    </select>
+
+
+    <select id="selectHelperOrderCount" resultType="java.lang.Integer">
+        select count(1) from help_order o where 1=1
+        <if test="status!=null">
+            and o.status = #{status}
+        </if>
+        <if test="flag!=null and flag==1">
+            and date_format(create_time,'%Y-%m-%d')=date_format(#{time},'%Y-%m-%d')
+        </if>
+        <if test="flag!=null and flag==2">
+            and date_format(create_time,'%Y-%m')=date_format(#{time},'%Y-%m')
+        </if>
+        <if test="flag!=null and flag==3">
+            and date_format(create_time,'%Y')=date_format(#{time},'%Y')
+        </if>
+
+    </select>
+
+
+    <select id="selectHelperOrderMoney" resultType="java.math.BigDecimal">
+        select ifnull(sum(money),0) from help_order o where 1=1
+        <if test="status!=null">
+            and o.status = #{status}
+        </if>
+        <if test="flag!=null and flag==1">
+            and date_format(create_time,'%Y-%m-%d')=date_format(#{time},'%Y-%m-%d')
+        </if>
+        <if test="flag!=null and flag==2">
+            and date_format(create_time,'%Y-%m')=date_format(#{time},'%Y-%m')
+        </if>
+        <if test="flag!=null and flag==3">
+            and date_format(create_time,'%Y')=date_format(#{time},'%Y')
+        </if>
+
+    </select>
+
+    <select id="selectOrdersMoneyCountByUserId" resultType="Double">
+        select
+        <if test="type==1">
+            ifnull(sum(ifnull(zhi_money,0)+ifnull(zhi_master_money,0)),0.00)
+        </if>
+        <if test="type==2">
+            ifnull(sum(ifnull(fei_money,0)+ifnull(fei_master_money,0)),0.00)
+        </if>
+        from help_take
+        where status = 3
+        <if test="type==1">
+            and (zhi_user_id=#{userId} or zhi_master_user_id=#{userId})
+        </if>
+        <if test="type==2">
+            and (fei_user_id=#{userId} or fei_master_user_id=#{userId})
+        </if>
+    </select>
+
+
+</mapper>

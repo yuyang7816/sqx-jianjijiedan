@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sqx.modules.fixedClassify.dao.FixedClassifyDao">
+
+    <select id="selectFixedClassifyList" resultType="com.sqx.modules.fixedClassify.entity.FixedClassify">
+        select *
+        from master_service m
+                 left join fixed_classify f on f.classify_id = m.classify_id
+        where m.master_user_id = #{userId}
+          and f.is_enable = 1
+        order by f.classify_id
+    </select>
+
+    <select id="selectFixedClassifyListByUserId" resultType="com.sqx.modules.fixedClassify.entity.FixedClassify">
+        select * from fixed_classify f
+        where 1=1
+        <if test="userId!=null">
+            and f.classify_id not in (select m.classify_id from master_service m where m.master_user_id=#{userId})
+        </if>
+        and f.is_enable=1
+        order by sort asc
+    </select>
+
+    <select id="selectAdminFixedClassifyListByUserId" resultType="com.sqx.modules.fixedClassify.entity.FixedClassify">
+        select * from fixed_classify f
+        where 1=1
+        <if test="userId!=null">
+            and f.classify_id not in (select m.classify_id from master_service m where m.master_user_id=#{userId})
+        </if>
+        <if test="type!=null">
+            and f.type=#{type}
+        </if>
+        order by sort asc
+    </select>
+
+
+</mapper>

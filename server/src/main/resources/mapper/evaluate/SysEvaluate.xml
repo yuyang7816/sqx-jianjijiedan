@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sqx.modules.evaluate.dao.SysEvaluateDao">
+
+
+    <select id="getTotalScore" resultType="java.lang.String">
+        select ifnull(sum(satisfaction_flag),0)
+        from sys_evaluate
+        where rider_user_id = #{userId} and status=1
+    </select>
+    <select id="getUserEvaluateList" resultType="com.sqx.modules.evaluate.entity.SysEvaluate">
+        SELECT
+        e.*,
+        t.user_name AS userName,
+        t.avatar,
+        r.user_name AS riderUserName
+        FROM
+        sys_evaluate e,
+        tb_user t,
+        tb_user r
+        WHERE 1 = 1
+        AND r.user_id = e.rider_user_id
+        AND t.user_id = e.user_id
+        <if test="evaluate.userId!=null">
+            and e.user_id = #{evaluate.userId}
+        </if>
+        <if test="evaluate.status!=null">
+            and e.status = #{evaluate.status}
+        </if>
+        <if test="evaluate.userName!=null and evaluate.userName!=''">
+            and t.user_name like concat("%",#{evaluate.userName},"%")
+        </if>
+        <if test="evaluate.riderUserName!=null and evaluate.riderUserName!=''">
+            and r.user_name like concat("%",#{evaluate.riderUserName},"%")
+        </if>
+        <if test="evaluate.riderUserId!=null">
+            and e.rider_user_id = #{evaluate.riderUserId}
+        </if>
+        <if test="evaluate.orderTakingId!=null">
+            and e.order_taking_id = #{evaluate.orderTakingId}
+        </if>
+        <if test="evaluate.indentNumber!=null and evaluate.indentNumber!=''">
+            and e.indent_number like concat("%",#{evaluate.indentNumber},"%")
+        </if>
+        <if test="evaluate.evaluateMessage!=null and evaluate.evaluateMessage!=''">
+            and e.evaluate_message like concat("%",#{evaluate.evaluateMessage},"%")
+        </if>
+        <if test="evaluate.evaluateType!=null">
+            and e.evaluate_type = #{evaluate.evaluateType}
+        </if>
+        order by create_time desc
+    </select>
+
+    <select id="selectCommentOrderScoreByUserId" resultType="BigDecimal">
+        select ifnull(avg(satisfaction_flag), 0)
+        from sys_evaluate
+        where rider_user_id = #{userId}
+        <if test="startTime!=null and startTime!=''">
+            and date_format(t.create_time,'%Y-%m-%d')>=date_format(#{startTime},'%Y-%m-%d')
+        </if>
+        <if test="endTime!=null and endTime!=''">
+            and date_format(t.create_time,'%Y-%m-%d')>=date_format(#{endTime},'%Y-%m-%d')
+        </if>
+    </select>
+
+    <select id="selectCommentOrderCountByUserId" resultType="Integer">
+        select count(*)
+        from sys_evaluate
+        where rider_user_id = #{userId}
+        <if test="startTime!=null and startTime!=''">
+            and date_format(create_time,'%Y-%m-%d')>=date_format(#{startTime},'%Y-%m-%d')
+        </if>
+        <if test="endTime!=null and endTime!=''">
+            and date_format(create_time,'%Y-%m-%d')>=date_format(#{endTime},'%Y-%m-%d')
+        </if>
+    </select>
+
+
+</mapper>

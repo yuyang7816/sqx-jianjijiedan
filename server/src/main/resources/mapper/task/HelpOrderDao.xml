@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.sqx.modules.task.dao.HelpOrderDao">
+    <select id="selectNewHelpOrderList" resultType="com.sqx.modules.task.entity.HelpOrder">
+        SELECT
+        *
+        FROM
+        (SELECT
+        o.*,
+        u.user_name AS userName,
+        u.avatar,
+        f.classify_name AS fixedClassifyName,
+        IFNULL(o.max_people-(SELECT COUNT(*) FROM help_bidding b WHERE b.helper_id = o.id and b.status in (0,1)),0) AS surplusPeople,
+        IFNULL((select v.is_vip from user_vip v where v.user_id=u.user_id ),2) as isVip,
+        (select ifnull(count(0),0) from repair_record r where r.order_type=1 and r.order_no = o.order_no) as isRepair
+        FROM
+        help_order o
+        LEFT JOIN tb_user u ON u.user_id = o.user_id
+        LEFT JOIN fixed_classify f ON o.fixed_classify_id = f.classify_id
+        WHERE 1=1
+        <if test="userId!=null">
+            AND o.id NOT IN(SELECT helper_id FROM `help_bidding` WHERE user_id = #{userId} and status in (0,1))
+        </if>
+        <if test="classifyId!=null and classifyId!=''">
+            and (
+            <foreach collection="classifyId.split(',')" item="item" open="(" separator="or" close=")">
+                o.fixed_classify_id=#{item}
+            </foreach>
+            )
+        </if>
+        <if test="taskType!=null">
+            and o.task_type = #{taskType}
+        </if>
+        <if test="gameId!=null">
+            and o.game_id=#{gameId}
+        </if>
+        <if test="title!=null and title!=''">
+            and o.video_title like concat('%',#{title},'%')
+        </if>
+        <if test="status!=null">
+            and o.status=#{status}
+        </if>
+        ) a
+        order by isVip=1 desc,
+        <if test="sort==null">
+            create_time desc
+        </if>
+        <if test="sort==1">
+            commission desc
+        </if>
+        <if test="sort==2">
+            commission asc
+        </if>
+        <if test="sort==3">
+            create_time desc
+        </if>
+        <if test="sort==4">
+            create_time asc
+        </if>
+    </select>
+
+
+    <select id="selectStatusHelpOrder" resultType="com.sqx.modules.task.entity.HelpOrder">
+        select o.*,u.user_name as userName,u.avatar,f.classify_name as serviceName from help_order o
+        left join tb_user u on u.user_id=o.user_id
+        left join fixed_classify f on f.classify_id = o.fixed_classify_id
+        where 1=1
+        <if test="taskType!=null">
+            and task_type = #{taskType}
+        </if>
+        <if test="content!=null and content!=''">
+            and o.content like CONCAT('%',#{content},'%')
+        </if>
+        <if test="orderNo!=null and orderNo!=''">
+            and o.order_no like CONCAT('%',#{orderNo},'%')
+        </if>
+        <if test="phone!=null and phone!=''">
+            and o.phone like CONCAT('%',#{phone},'%')
+        </if>
+        <if test="status!=null">
+            and o.status = #{status}
+        </if>
+        <if test="gameId!=null">
+            and o.fixed_classify_id=#{gameId}
+        </if>
+        order by create_time desc
+    </select>
+
+    <select id="selectCreateHelpOrder" resultType="com.sqx.modules.task.entity.HelpOrder">
+        select h.*,(SELECT IF(COUNT(*)>0,1,0) FROM sys_evaluate e WHERE e.indent_number = h.order_no) AS commentCount,
+        (select IF(COUNT(*)>0,1,0) from repair_record r where r.order_type=1 and r.order_no = h.order_no) as isRepair
+        from help_order h where 1=1
+        <if test="status!=null">
+            and h.status = #{status}
+        </if>
+        <if test="userId!=null">
+            and h.user_id = #{userId}
+        </if>
+        <if test="gameId!=null">
+            and h.fixed_classify_id = #{gameId}
+        </if>
+        order by create_time desc
+    </select>
+
+    <select id="selectOrdersCountStatisticsByYear" resultType="Integer">
+        select count(*) from help_order
+        where 1=1
+        <if test="status!=null and status!=0">
+            and status=#{status}
+        </if>
+        <if test="flag!=null and flag==1">
+            and date_format(create_time,'%Y-%m-%d')=date_format(#{time},'%Y-%m-%d')
+        </if>
+        <if test="flag!=null and flag==2">
+            and date_format(create_time,'%Y-%m')=date_format(#{time},'%Y-%m')
+        </if>
+        <if test="flag!=null and flag==3">
+            and date_format(create_time,'%Y')=date_format(#{time},'%Y')
+        </if>
+    </select>
+
+    <select id="selectHelpCountByUserIdAndRiderUserId" resultType="Integer">
+        select count(*) from help_order
+        where status in (2,3) and user_id=#{userId}
+        and help_take_id in (select id from help_take where status in (1,2) and user_id=#{riderUserId})
+    </select>
+
+    <select id="selectHelpOrderCountByStatusAndTime" resultType="Integer">
+        select count(*) from help_order
+        where 1=1
+        and `status`!=0
+        <if test="state!=null">
+            and `status`=#{state}
+        </if>
+        <if test="flag!=null and flag==1">
+            and date_format(create_time,'%Y-%m-%d')=date_format(#{time},'%Y-%m-%d')
+        </if>
+        <if test="flag!=null and flag==2">
+            and date_format(create_time,'%Y-%m')=date_format(#{time},'%Y-%m')
+        </if>
+        <if test="flag!=null and flag==3">
+            and date_format(create_time,'%Y')=date_format(#{time},'%Y')
+        </if>
+    </select>
+
+    <select id="selectHelpOrderMoneyByStatusAndTime" resultType="Double">
+        select ifnull(sum(money),0) from help_order
+        where 1=1
+        and `status` in (1,2,3,4,6)
+        <if test="flag!=null and flag==1">
+            and date_format(create_time,'%Y-%m-%d')=date_format(#{time},'%Y-%m-%d')
+        </if>
+        <if test="flag!=null and flag==2">
+            and date_format(create_time,'%Y-%m')=date_format(#{time},'%Y-%m')
+        </if>
+        <if test="flag!=null and flag==3">
+            and date_format(create_time,'%Y')=date_format(#{time},'%Y')
+        </if>
+        <if test="payWay!=null">
+            and pay_way=#{payWay}
+        </if>
+    </select>
+
+
+</mapper>

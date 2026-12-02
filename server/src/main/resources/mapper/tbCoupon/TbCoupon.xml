@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sqx.modules.tbCoupon.dao.TbCouponDao">
+
+    <select id="getCouponPageList" resultType="com.sqx.modules.tbCoupon.entity.TbCoupon">
+        SELECT * FROM tb_coupon
+        where 1=1
+        <if test="null != couponName and '' != couponName">
+            and coupon_name like concat('%',#{couponName},'%')
+        </if>
+        <if test="null != isEnable ">
+            and is_enable = #{isEnable}
+        </if>
+        <if test="null != couponType ">
+            and coupon_type = #{couponType}
+        </if>
+        order by coupon_id desc
+    </select>
+
+</mapper>

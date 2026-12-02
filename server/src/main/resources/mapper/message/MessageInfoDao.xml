@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.sqx.modules.message.dao.MessageInfoDao">
+
+    <update id="updateSendState">
+        update message_info s set s.is_see=2
+        where 1=1
+        <if test="userId!=null">
+            and s.user_id=#{userId}
+        </if>
+        <if test="state!=null">
+            and s.state=#{state}
+        </if>
+    </update>
+
+    <select id="selectMasterLocation" resultType="Map">
+        select m.content as address,m.type_id as longitude,m.type_name as latitude,a.user_id as userId,a.name as masterName,
+        a.avatar as avatar,u.phone,m.create_at as createTime
+        from message_info m
+        left join tb_user u on u.user_id=m.user_id
+        left join user_certification a on a.user_id=m.user_id
+        where m.state=12
+        <if test="city!=null and city!=''">
+            and a.address like concat('%',#{city},'%')
+        </if>
+        <if test="masterName!=null and masterName!=''">
+            and a.name like concat('%',#{masterName},'%')
+        </if>
+        <if test="phone!=null and phone!=''">
+            and u.phone =#{phone}
+        </if>
+        <if test="userId!=null">
+            and u.user_id=#{userId}
+        </if>
+        order by m.create_at desc
+    </select>
+
+</mapper>

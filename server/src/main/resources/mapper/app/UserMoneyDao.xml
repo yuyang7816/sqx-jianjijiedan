@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.sqx.modules.app.dao.UserMoneyDao">
+
+    <update id="updateMayMoney">
+        update user_money set
+        <if test="type==1">
+            money=money+#{money}
+        </if>
+        <if test="type==2">
+            money=money-#{money}
+        </if>
+        where user_id=#{userId}
+    </update>
+    <update id="updateSafetyMoney">
+        update user_money set
+        <if test="type==1">
+            safety_money=safety_money+#{money}
+        </if>
+        <if test="type==2">
+            safety_money=safety_money-#{money}
+        </if>
+        where user_id=#{userId}
+
+
+    </update>
+    <select id="getSafetyMoneyData" resultType="java.math.BigDecimal">
+        SELECT
+        IFNULL(SUM(money),0) -
+        (SELECT
+        IFNULL(SUM(money),0)
+        FROM
+        `user_money_details` u
+        WHERE u.`classify` = 5
+        AND `type` = 2
+        <if test="flag!=null and flag==1">
+            and date_format(create_time,'%Y-%m-%d')=date_format(#{time},'%Y-%m-%d')
+        </if>
+        <if test="flag!=null and flag==2">
+            and date_format(create_time,'%Y-%m')=date_format(#{time},'%Y-%m')
+        </if>
+        <if test="flag!=null and flag==3">
+            and date_format(create_time,'%Y')=date_format(#{time},'%Y')
+        </if>)
+        FROM
+        `user_money_details` u
+        WHERE u.`classify` = 5
+        AND `type` = 1
+        <if test="flag!=null and flag==1">
+            and date_format(create_time,'%Y-%m-%d')=date_format(#{time},'%Y-%m-%d')
+        </if>
+        <if test="flag!=null and flag==2">
+            and date_format(create_time,'%Y-%m')=date_format(#{time},'%Y-%m')
+        </if>
+        <if test="flag!=null and flag==3">
+            and date_format(create_time,'%Y')=date_format(#{time},'%Y')
+        </if>
+    </select>
+
+
+</mapper>
